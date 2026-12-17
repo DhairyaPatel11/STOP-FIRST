@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STOP-FIRST · Execution lab</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><div class="bar">
+<div class="brand"><svg width="34" height="38" viewBox="0 0 36 40" aria-hidden="true"><path fill="#9672ff" d="M18 1 34 7v11q0 13-16 21Q2 31 2 18V7Z"/><path fill="#d2baff" d="M18 1v38Q2 31 2 18V7Z"/><path d="M25 12H15l-4 6h14l-5 8H10" stroke="#18112e" stroke-width="3.5" fill="none"/></svg>STOP-FIRST</div>
+<div class="tools"><span class="paper"><b></b>Paper orders only</span><button id="history" class="link">Session log</button></div></div></header>
+<main>
+<div class="title"><div><h1>Execution workspace</h1><p>Delta Exchange India · BTCUSD perpetual · Trading Bot + APIs</p></div>
+<div class="row actions"><span id="feed" class="status" role="status">Connecting to Delta…</span><button id="refresh">Refresh data</button></div></div>
+<div id="failure" class="err" hidden role="alert"></div>
+<section class="card" id="super" hidden>
+<div class="row spread"><h2>Paper protection monitor</h2><span id="protectionState" class="tag"></span></div>
+<p id="summary"></p><div class="fields">
+<label>Observed stop status<span class="sel"><select id="state"><option value="pending">Pending</option><option value="absent">Missing</option><option value="unknown">Unknown</option><option value="cancelled">Cancelled</option></select></span></label>
+<label>Observed quantity<input id="covered" type="number" min="0" step="1"></label>
+<label>Stop trigger · USD<input id="trigger" type="number" step=".5"></label>
+<label>Stop side<span class="sel"><select id="stopSide"><option value="buy">Buy</option><option value="sell">Sell</option></select></span></label>
+</div><div class="line"></div>
+<label class="confirm"><input type="checkbox" id="reduce">Reduce only</label>
+<p id="protection" role="alert"></p>
+<div class="row actions"><button id="verify" class="soft">Check paper stop</button><button id="repair" hidden>Review repair</button><button id="end">End paper position</button></div>
+<p>Change the observed fields to test a failure. These are paper records. No exchange account is accessed.</p></section>
+<div class="grid">
+<section class="card left">
+<div class="row spread"><h2>Trade plan</h2><span class="meta">USD LEVELS · INR BUDGET</span></div>
+<fieldset id="edit">
+<p class="sub">Use your own levels or start with editable examples based on the latest mark.</p>
+<div class="row"><button class="soft" id="long">Long example</button><button id="short">Short example</button></div>
+<label class="sr" for="plan">Trade plan</label><textarea id="plan" maxlength="400" placeholder="Long BTCUSD, entry LOW-HIGH, stop PRICE, target PRICE, risk ₹BUDGET"></textarea>
+<div class="row spread"><h3>Trading Bot alert</h3><span class="meta">BTCUSD.P</span></div>
+<div class="fields">
+<label>Action<span class="sel"><select id="action"><option value="buy">Buy</option><option value="sell">Sell</option></select></span></label>
+<label>Requested lots<input id="qty" value="20" type="number" min="1" max="999999" step="1"></label>
+<label>Free margin · ₹<input id="free" value="15000" type="number" step=".01" min="0"></label>
+<label>Leverage · ×<input id="lev" value="10" type="number" min="1" max="20"></label>
+</div>
+<details><summary>View alert JSON</summary><pre class="hook" id="raw"></pre></details>
+<button id="review" class="primary">Check against live market</button>
+</fieldset>
+<div class="line"></div>
+<h3>What the model read</h3><p id="evidence">Run the check to see extracted levels and field matches.</p>
+<details><summary>How the models work</summary><p>A nearest-neighbor model compares field labels with 63 examples. It copies explicit numbers. A rolling model fits the 90th percentile of absolute close changes to completed five-minute candles. The larger of this value, the spread and one price tick sets the stress allowance per leg. This is a scenario estimate, not a loss cap or forecast.</p></details>
+</section>
+<div class="right">
+<section class="card chart"><div class="row spread"><div class="row"><span class="coin">₿</span><h2>BTCUSD</h2><strong id="mark" class="price">—</strong></div><span class="meta" id="chartLabel">5 MIN · CLOSED CANDLES</span></div>
+<div id="plot"></div><div id="marketDetails" class="muted">Waiting for a valid quote and price history.</div></section>
+<section class="card riskbox" id="results"><div class="row spread"><h2>Risk check</h2><span class="tag" id="badge">WAITING</span></div>
+<div id="numbers" class="metric"></div><p id="reason" role="status">Enter a plan and run the check. You decide whether to accept an amendment.</p>
+<details id="calc" hidden><summary>Inspect calculation</summary><p id="math"></p></details>
+<div id="consent" hidden><div class="line"></div>
+<label class="confirm"><input type="checkbox" id="agree">I confirm the extracted plan and adjusted size.</label><button id="approve" class="primary" disabled>Approve paper order</button></div>
+<h3>Value for Delta</h3><p id="value">See how much of an alert fits the risk budget. Eligible paper notional measures potential activity, not realized volume or revenue.</p>
+</section></div></div>
+<section id="prior" class="card"><div class="row spread"><h2>Session log</h2><button id="export">Export JSON</button></div><p id="audit">No decisions yet.</p></section>
+<footer><span>Live public quotes · User-entered account limits · Paper fills</span><a href="https://docs.delta.exchange/" target="_blank" rel="noreferrer">Delta API reference</a></footer>
+</main><script src="/client.js"></script></body></html>
