@@ -9,9 +9,36 @@ function record(detail,data){
 function input(){
  return {text:el('plan').value,alert:JSON.stringify({symbol:'BTCUSD.P',side:el('action').value,qty:Number(el('qty').value)}),free:Number(el('free').value),lev:Number(el('lev').value)};
 }
-async function request(path,payload){
+async function backend(path,payload){
  const r=await fetch('/api/'+path,payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{cache:'no-store'});
  const d=await r.json();if(!r.ok)throw Error(d.error);return d;
+}
+async function publicFeed(){
+ const end=Math.floor(Date.now()/1000);
+ async function get(path){
+  const r=await fetch('https://api.india.delta.exchange/v2/'+path,{credentials:'omit',signal:AbortSignal.timeout(14000),cache:'no-store'});
+  if(!r.ok)throw Error('Delta HTTP '+r.status);
+  const d=await r.json();if(!d.success)throw Error('Invalid Delta data');return d.result;
+ }
+ const [t,p,h]=await Promise.all([get('tickers/BTCUSD'),get('products/BTCUSD'),get('history/candles?resolution=5m&symbol=BTCUSD&start='+(end-20400)+'&end='+end)]);
+ const {symbol,state,trading_status,contract_value,contract_unit_currency,tick_size,taker_commission_rate}=p;
+ return {ticker:{symbol:t.symbol,timestamp:t.timestamp,mark_price:t.mark_price,quotes:{best_ask:t.quotes.best_ask,best_bid:t.quotes.best_bid}},product:{symbol,state,trading_status,contract_value,contract_unit_currency,tick_size,taker_commission_rate},bars:h.map(({time,open,high,low,close})=>({time,open,high,low,close}))};
+}
+async function request(path,payload){
+ if(path==='verify')return backend(path,payload);
+ const relay=async()=>backend(path==='market'?'snapshot':path,{...payload,feed:await publicFeed()});
+ // Both paths are read-only. Never race two approvals.
+ if(path==='approve'){
+   if(market?.relay)return relay();
+   return backend(path,payload);
+ }
+ const direct=backend(path,payload);
+ let timer;
+ try{
+  const alternate=new Promise((resolve,reject)=>{timer=setTimeout(()=>relay().then(resolve,reject),3000)});
+  return await Promise.any([direct,alternate]);
+ }catch{throw Error('Both public data paths failed. No paper approval.')}
+ finally{clearTimeout(timer)}
 }
 function clearReview(){
  ++version;reviewed=null;el('consent').hidden=el('calc').hidden=true;el('approve').disabled=true;el('agree').checked=false;
@@ -19,7 +46,7 @@ function clearReview(){
 }
 function showMarket(m,p){
  market=m;expiry=Date.now()+Math.max(0,30000-(m.observed-m.at));
- el('failure').hidden=true;put('feed','Delta · '+new Date(m.at).toISOString().slice(11,19)+' UTC');put('mark',usd(m.mark));
+ el('failure').hidden=true;put('feed',(m.relay?'Delta via browser · ':'Delta via server · ')+new Date(m.at).toISOString().slice(11,19)+' UTC');put('mark',usd(m.mark));
  put('marketDetails','Bid '+usd(m.bid)+'  ·  Ask '+usd(m.ask)+'  ·  P90 move '+usd(m.q90)+'  ·  Stress per leg '+usd(m.buffer));
  const bars=m.bars,levels=p?[[p.high,'Entry high','#c2a5ff'],[p.low,'Entry low','#c2a5ff'],[p.stop,'Stop','#ff8997'],[p.target,'Target','#50dab6']]:[];
  const prices=[...bars.flatMap(b=>[b[2],b[3]]),...levels.map(a=>a[0]),m.mark],max=Math.max(...prices),min=Math.min(...prices),y=v=>22+200*(max-v)/Math.max(1,max-min);

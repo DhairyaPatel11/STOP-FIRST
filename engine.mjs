@@ -104,7 +104,7 @@ export function marketFrom(t,p,history,now){
 let cachedSpec;
 export async function market(fetcher=fetch,now=Date.now()){
   async function get(path){
-    const r=await fetcher(origin+path,{headers:{Accept:'application/json','User-Agent':'StopFirstTechfest/1.0'},redirect:'error',signal:AbortSignal.timeout(6500)});
+    const r=await fetcher(origin+path,{headers:{Accept:'application/json','User-Agent':'StopFirstTechfest/1.0'},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
     requireData(r.ok,'Venue HTTP '+r.status);
     const obj=await r.json();requireData(obj.success===true&&obj.result,'Missing exchange data');return obj.result;
   }

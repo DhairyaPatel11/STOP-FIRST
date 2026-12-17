@@ -28,3 +28,9 @@ test('review, reconfirm, approve, mismatch',async()=>{
 });
 test('exchange outage blocks',async()=>assert((await post('review',b,async()=>{throw Error()})).error));
 test('10000 budget comparisons',()=>{for(let i=1;i<=10000;i++){const risk=i/10;let n=0;while((n+1)*7337<=i*10)n++;assert.equal(check({risk}).allowed,n)}});
+test('live relay validates timestamps, recomputes limits, never trusts a client verdict',async()=>{
+ const feed={ticker:{...t,timestamp:Date.now()},product:p,bars:h};
+ assert.equal((await post('review',{...b,feed,verdict:'ADMIT'})).allowed,13);
+ feed.ticker.timestamp=Date.now()-60000;
+ assert((await post('review',{...b,feed})).error);
+});
